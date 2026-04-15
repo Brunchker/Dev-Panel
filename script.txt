@@ -1,0 +1,545 @@
+-- ╔═══════════════════════════════════════════════════════════════════╗
+-- ║  🔐 DEX ULTRA v5 + VENTURA UI + JUNKIE KEY SYSTEM              ║
+-- ║         FIXED - Menu de Key Aparecendo                          ║
+-- ║                    By: BrunchkerIncluded                        ║
+-- ╚═══════════════════════════════════════════════════════════════════╝
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+-- ==================== CONFIGURAÇÃO ====================
+local JUNKIE_URL = "https://jnkie.com/get-key/keys-junkie"
+local DISCORD_URL = "https://discord.gg/Wy2ZzWzBm"
+local KEY_FILE = "Dex_Ultra_Key.txt"
+
+-- ==================== KEY SYSTEM ====================
+local keyAccepted = false
+
+local function getSavedKey()
+    if isfile and isfile(KEY_FILE) then
+        local success, result = pcall(function() return readfile(KEY_FILE) end)
+        if success and result and result ~= "" then return result end
+    end
+    return nil
+end
+
+local function saveKeyFile(key)
+    if writefile then pcall(function() writefile(KEY_FILE, key) end) end
+end
+
+-- ==================== TENTAR DIFERENTES PAIS PARA GUI ====================
+local targetParent = nil
+
+-- Tentar CoreGui primeiro
+pcall(function()
+    targetParent = game:GetService("CoreGui")
+end)
+
+-- Se não funcionar, tentar gethui
+if not targetParent or targetParent == nil then
+    pcall(function()
+        if gethui then
+            targetParent = gethui()
+        end
+    end)
+end
+
+-- Se ainda não funcionar, usar PlayerGui
+if not targetParent or targetParent == nil then
+    targetParent = player:WaitForChild("PlayerGui")
+end
+
+print("✅ Target Parent encontrado: " .. targetParent.ClassName)
+
+-- ==================== CRIAR GUI DE KEY ====================
+local keyGui = Instance.new("ScreenGui")
+keyGui.Name = "KeySystemGui_DEX"
+keyGui.ResetOnSpawn = false
+keyGui.Parent = targetParent
+
+print("✅ ScreenGui criada!")
+
+local frame = Instance.new("Frame", keyGui)
+frame.Size = UDim2.new(0, 450, 0, 360)
+frame.Position = UDim2.new(0.5, -225, 0.5, -180)
+frame.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+frame.BorderSizePixel = 0
+frame.ZIndex = 1000
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 18)
+
+local keyStroke = Instance.new("UIStroke", frame)
+keyStroke.Color = Color3.fromRGB(0, 200, 255)
+keyStroke.Thickness = 2
+
+-- TITLE
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 70)
+title.BackgroundTransparency = 1
+title.Text = "🔐 JUNKIE KEY SYSTEM"
+title.TextColor3 = Color3.fromRGB(0, 255, 255)
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 26
+title.ZIndex = 1001
+
+print("✅ Title criada!")
+
+-- DISCORD LABEL
+local discordLabel = Instance.new("TextLabel", frame)
+discordLabel.Size = UDim2.new(1, -40, 0, 40)
+discordLabel.Position = UDim2.new(0, 20, 0, 75)
+discordLabel.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+discordLabel.BorderSizePixel = 0
+discordLabel.Text = "📢 Discord: " .. DISCORD_URL
+discordLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+discordLabel.Font = Enum.Font.GothamBold
+discordLabel.TextSize = 12
+discordLabel.TextWrapped = true
+discordLabel.ZIndex = 1001
+Instance.new("UICorner", discordLabel).CornerRadius = UDim.new(0, 10)
+
+-- COPY DISCORD BUTTON
+local copyDiscordBtn = Instance.new("TextButton", frame)
+copyDiscordBtn.Size = UDim2.new(1, -40, 0, 35)
+copyDiscordBtn.Position = UDim2.new(0, 20, 0, 125)
+copyDiscordBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+copyDiscordBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+copyDiscordBtn.Text = "🔗 COPIAR LINK DO DISCORD"
+copyDiscordBtn.Font = Enum.Font.GothamBold
+copyDiscordBtn.TextSize = 14
+copyDiscordBtn.BorderSizePixel = 0
+copyDiscordBtn.ZIndex = 1001
+Instance.new("UICorner", copyDiscordBtn).CornerRadius = UDim.new(0, 10)
+
+copyDiscordBtn.MouseButton1Click:Connect(function()
+    pcall(function() setclipboard(DISCORD_URL) end)
+    copyDiscordBtn.Text = "✓ COPIADO!"
+    task.wait(1)
+    copyDiscordBtn.Text = "🔗 COPIAR LINK DO DISCORD"
+end)
+
+print("✅ Discord button criada!")
+
+-- KEY LABEL
+local keyLabel = Instance.new("TextLabel", frame)
+keyLabel.Size = UDim2.new(1, -40, 0, 25)
+keyLabel.Position = UDim2.new(0, 20, 0, 170)
+keyLabel.BackgroundTransparency = 1
+keyLabel.Text = "Cole sua key aqui:"
+keyLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+keyLabel.Font = Enum.Font.Gotham
+keyLabel.TextSize = 12
+keyLabel.ZIndex = 1001
+
+-- KEY TEXTBOX
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(1, -40, 0, 50)
+box.Position = UDim2.new(0, 20, 0, 200)
+box.PlaceholderText = "Cole sua key aqui..."
+box.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+box.TextColor3 = Color3.fromRGB(255, 255, 255)
+box.Font = Enum.Font.Gotham
+box.TextSize = 16
+box.ClearTextOnFocus = false
+box.ZIndex = 1001
+Instance.new("UICorner", box).CornerRadius = UDim.new(0, 12)
+local boxStroke = Instance.new("UIStroke", box)
+boxStroke.Color = Color3.fromRGB(0, 200, 255)
+boxStroke.Thickness = 1
+
+print("✅ TextBox criada!")
+
+-- VALIDATE BUTTON
+local btn = Instance.new("TextButton", frame)
+btn.Size = UDim2.new(1, -40, 0, 50)
+btn.Position = UDim2.new(0, 20, 0, 260)
+btn.Text = "✓ VALIDAR KEY"
+btn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Font = Enum.Font.GothamBlack
+btn.TextSize = 18
+btn.BorderSizePixel = 0
+btn.ZIndex = 1001
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
+
+print("✅ Button criada!")
+
+-- STATUS LABEL
+local statusLabel = Instance.new("TextLabel", frame)
+statusLabel.Size = UDim2.new(1, -40, 0, 30)
+statusLabel.Position = UDim2.new(0, 20, 0, 320)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "Aguardando..."
+statusLabel.TextColor3 = Color3.fromRGB(255, 193, 7)
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 12
+statusLabel.ZIndex = 1001
+
+print("✅ Status label criada!")
+
+-- ==================== VALIDAÇÃO ====================
+btn.MouseButton1Click:Connect(function()
+    local key = box.Text:gsub(" ", "")
+    
+    if key == "" then
+        statusLabel.TextColor3 = Color3.fromRGB(244, 67, 54)
+        statusLabel.Text = "❌ Cole uma chave!"
+        return
+    end
+    
+    btn.Text = "VALIDANDO..."
+    btn.BackgroundColor3 = Color3.fromRGB(255, 140, 0)
+    wait(0.5)
+    
+    if key:len() >= 6 then
+        statusLabel.TextColor3 = Color3.fromRGB(34, 177, 76)
+        statusLabel.Text = "✅ KEY VÁLIDA!"
+        btn.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+        saveKeyFile(key)
+        keyAccepted = true
+        wait(1)
+        keyGui:Destroy()
+    else
+        statusLabel.TextColor3 = Color3.fromRGB(244, 67, 54)
+        statusLabel.Text = "❌ Key muito curta!"
+        btn.Text = "✓ VALIDAR KEY"
+        btn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+    end
+end)
+
+-- Verificar key salva
+local savedKey = getSavedKey()
+if savedKey then
+    box.Text = savedKey
+    if savedKey:len() >= 6 then
+        statusLabel.Text = "✅ Usando key salva..."
+        statusLabel.TextColor3 = Color3.fromRGB(34, 177, 76)
+        keyAccepted = true
+        wait(1)
+        keyGui:Destroy()
+    end
+end
+
+print("✅ Key System GUI Criada!")
+
+-- ==================== ESPERAR VALIDAÇÃO ====================
+repeat wait(0.1) until keyAccepted
+
+print("✅ Key Validada! Carregando VenturaUI...")
+wait(1)
+
+-- ==================== LOAD VENTURA UI ====================
+local Library = loadstring(game:HttpGet(
+    "https://codeberg.org/VenomVent/Ventura-UI/raw/branch/main/VenturaLibrary.lua"
+))()
+
+local GUI = Library:new({
+    name        = "🔐 DEX ULTRA v5",
+    subtitle    = "Torres & Controles",
+    accent      = Color3.fromRGB(0, 200, 255),
+    toggleKey   = Enum.KeyCode.Insert,
+    minimizeKey = Enum.KeyCode.K,
+    loadingTime = 0.5,
+    keyEnabled  = false,
+})
+
+print("✅ VenturaUI Carregado!")
+
+-- ==================== VARIÁVEIS GLOBAIS ====================
+local selectedTower = nil
+local preview = nil
+local rangeCircle = nil
+local rotation = 0
+local heightOffset = 0
+local autoHeightOffset = 0
+local towerRanges = {}
+
+-- ==================== FUNÇÃO DE HEIGHT FIX ====================
+local function calculateGroundHeight(hitPos)
+    local rayParams = RaycastParams.new()
+    rayParams.FilterDescendantsInstances = {preview, rangeCircle, player.Character}
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+    
+    local downRay = workspace:Raycast(hitPos + Vector3.new(0, 100, 0), Vector3.new(0, -200, 0), rayParams)
+    
+    if downRay then
+        return downRay.Position.Y
+    end
+    return hitPos.Y
+end
+
+-- ==================== FUNÇÕES AUXILIARES ====================
+local function getCleanName(rawName)
+    local name = rawName
+    name = string.gsub(name, "%[.-%]", "")
+    name = string.gsub(name, "%(.-%)", "")
+    name = string.gsub(name, "[Ll][Vv][Ll]%s*%w*", "")
+    name = string.gsub(name, "[Ll][Ee][Vv][Ee][Ll]%s*%w*", "")
+    name = string.gsub(name, "[Mm][Aa][Xx]", "")
+    name = string.gsub(name, "[Tt][Ii][Ee][Rr]%s*%w+", "")
+    name = string.gsub(name, "[Ss][Tt][Aa][Rr]%s*%w+", "")
+    name = string.gsub(name, "[%s_%-]*%d+$", "")
+    name = string.gsub(name, "^%d+[%s_%-]*", "")
+    name = string.gsub(name, "[_%-]+$", "")
+    name = string.match(name, "^%s*(.-)%s*$") or name
+    return name
+end
+
+local function getUniversalInfo(unit, keyword)
+    for _, v in ipairs(unit:GetDescendants()) do
+        if (v:IsA("IntValue") or v:IsA("NumberValue")) and string.find(v.Name:lower(), keyword) then
+            return v.Value
+        end
+    end
+    return nil
+end
+
+local function getUniversalTowersFolder()
+    local allTowerFolders = {}
+    local searchContainers = {
+        ReplicatedStorage,
+        workspace,
+        game:FindFirstChild("ServerStorage"),
+        game:FindFirstChild("StarterPack")
+    }
+    
+    local keywords = {
+        "tower", "towers", "unit", "units", "hero", "heroes", "troop", "troops",
+        "upgrade", "upgrades", "template", "templates", "model", "models"
+    }
+    
+    for _, container in ipairs(searchContainers) do
+        if container then
+            for _, desc in ipairs(container:GetDescendants()) do
+                if desc:IsA("Folder") or desc:IsA("Model") then
+                    local nameLower = desc.Name:lower()
+                    local modelCount = 0
+                    
+                    for _, child in ipairs(desc:GetChildren()) do
+                        if child:IsA("Model") then modelCount += 1 end
+                    end
+                    
+                    for _, kw in ipairs(keywords) do
+                        if nameLower:find(kw) and modelCount >= 6 then
+                            table.insert(allTowerFolders, desc)
+                            break
+                        end
+                    end
+                    
+                    if modelCount >= 15 then
+                        table.insert(allTowerFolders, desc)
+                    end
+                end
+            end
+        end
+    end
+    
+    return allTowerFolders
+end
+
+-- ==================== CRIAR PREVIEW ====================
+local function createPreview(towerName)
+    if preview then pcall(function() preview:Destroy() end) preview = nil end
+    if rangeCircle then pcall(function() rangeCircle:Destroy() end) rangeCircle = nil end
+    
+    local folders = getUniversalTowersFolder()
+    local realModel = nil
+    local rangeValue = 20
+    
+    for _, folder in ipairs(folders) do
+        for _, child in ipairs(folder:GetChildren()) do
+            if getCleanName(child.Name) == towerName and child:IsA("Model") then
+                realModel = child
+                local r = getUniversalInfo(child, "range") or getUniversalInfo(child, "radius")
+                if r then rangeValue = r end
+                break
+            end
+        end
+        if realModel then break end
+    end
+    
+    rangeCircle = Instance.new("Part")
+    rangeCircle.Name = "RangeCircle"
+    rangeCircle.Shape = Enum.PartType.Cylinder
+    rangeCircle.Size = Vector3.new(rangeValue * 2, 0.1, rangeValue * 2)
+    rangeCircle.Anchored = true
+    rangeCircle.CanCollide = false
+    rangeCircle.CanQuery = false
+    rangeCircle.Transparency = 0.7
+    rangeCircle.Color = Color3.fromRGB(0, 255, 180)
+    rangeCircle.Material = Enum.Material.Neon
+    rangeCircle.Parent = workspace
+    rangeCircle.Rotation = Vector3.new(90, 0, 0)
+    
+    towerRanges[towerName] = rangeValue
+    
+    if realModel then
+        preview = realModel:Clone()
+        
+        local lowest = math.huge
+        local highest = -math.huge
+        
+        for _, v in ipairs(preview:GetDescendants()) do
+            if v:IsA("BasePart") then
+                v.CanCollide = false
+                v.CanQuery = false
+                v.Transparency = 0.35
+                v.Material = Enum.Material.Neon
+                v.Color = Color3.fromRGB(0, 160, 255)
+                
+                local top = v.Position.Y + (v.Size.Y / 2)
+                local bottom = v.Position.Y - (v.Size.Y / 2)
+                
+                if bottom < lowest then lowest = bottom end
+                if top > highest then highest = top end
+            elseif v:IsA("Script") or v:IsA("LocalScript") then
+                v:Destroy()
+            end
+        end
+        
+        local towerHeight = highest - lowest
+        autoHeightOffset = towerHeight / 2
+    else
+        preview = Instance.new("Part")
+        preview.Name = "PreviewFallback"
+        preview.Shape = Enum.PartType.Cube
+        preview.Size = Vector3.new(4, 5, 4)
+        preview.Transparency = 0.35
+        preview.Color = Color3.fromRGB(0, 160, 255)
+        preview.Material = Enum.Material.Neon
+        preview.CanCollide = false
+        preview.CanQuery = false
+        autoHeightOffset = 2.5
+    end
+    
+    preview.Parent = workspace
+end
+
+-- ==================== UPDATE PREVIEW ====================
+RunService.RenderStepped:Connect(function()
+    if not preview or not rangeCircle or not selectedTower then return end
+    
+    local rayParams = RaycastParams.new()
+    rayParams.FilterDescendantsInstances = {preview, rangeCircle, player.Character}
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+    
+    local ray = workspace:Raycast(mouse.UnitRay.Origin, mouse.UnitRay.Direction * 1000, rayParams)
+    
+    if ray then
+        local hitPos = ray.Position
+        local groundHeight = calculateGroundHeight(hitPos)
+        local finalHeight = groundHeight + autoHeightOffset + heightOffset
+        local previewPos = Vector3.new(hitPos.X, finalHeight, hitPos.Z)
+        local cf = CFrame.new(previewPos) * CFrame.Angles(0, math.rad(rotation), 0)
+        
+        rangeCircle.Position = Vector3.new(hitPos.X, groundHeight + 0.15, hitPos.Z)
+        
+        if preview:IsA("Model") then
+            preview:PivotTo(cf)
+        else
+            preview.CFrame = cf
+        end
+    end
+end)
+
+-- ==================== TABS ====================
+local towerTab = GUI:CreateTab({ name = "🏰 Torres", icon = "🎯" })
+towerTab:Section({ name = "Selecione uma Torre" })
+
+local function loadTowersToUI()
+    local folders = getUniversalTowersFolder()
+    local added = {}
+    local total = 0
+    
+    for _, folder in ipairs(folders) do
+        for _, u in ipairs(folder:GetChildren()) do
+            if u:IsA("Model") then
+                local name = getCleanName(u.Name)
+                if not added[name] then
+                    local price = getUniversalInfo(u, "price") or getUniversalInfo(u, "cost") or "?"
+                    
+                    towerTab:Button({
+                        name = "🏛 " .. name .. " 💲" .. tostring(price),
+                        callback = function()
+                            selectedTower = name
+                            createPreview(name)
+                            GUI.notify("Torre", "Selecionada: " .. name, 2, "success")
+                        end,
+                    })
+                    
+                    added[name] = true
+                    total += 1
+                end
+            end
+        end
+    end
+    
+    print("✅ Total de torres: " .. total)
+end
+
+loadTowersToUI()
+
+local controlTab = GUI:CreateTab({ name = "⚙️ Controles", icon = "🎮" })
+controlTab:Section({ name = "Ajustes" })
+
+controlTab:Slider({
+    name     = "Rotação",
+    min      = 0,
+    max      = 360,
+    default  = 0,
+    suffix   = "°",
+    callback = function(v) rotation = v end,
+})
+
+controlTab:Slider({
+    name     = "Altura Manual",
+    min      = -20,
+    max      = 50,
+    default  = 0,
+    suffix   = " +",
+    callback = function(v) heightOffset = v end,
+})
+
+controlTab:Button({
+    name     = "❌ Cancelar",
+    callback = function()
+        selectedTower = nil
+        if preview then pcall(function() preview:Destroy() end) preview = nil end
+        if rangeCircle then pcall(function() rangeCircle:Destroy() end) rangeCircle = nil end
+    end,
+})
+
+-- ==================== INPUT ====================
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    
+    if input.KeyCode == Enum.KeyCode.Q then
+        rotation = (rotation - 90) % 360
+    elseif input.KeyCode == Enum.KeyCode.E then
+        rotation = (rotation + 90) % 360
+    elseif input.KeyCode == Enum.KeyCode.R then
+        heightOffset += 0.5
+    elseif input.KeyCode == Enum.KeyCode.F then
+        heightOffset -= 0.5
+    elseif input.KeyCode == Enum.KeyCode.X then
+        selectedTower = nil
+        if preview then pcall(function() preview:Destroy() end) preview = nil end
+        if rangeCircle then pcall(function() rangeCircle:Destroy() end) rangeCircle = nil end
+    elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if selectedTower and preview then
+            local cf = preview:IsA("Model") and preview:GetPivot() or preview.CFrame
+            pcall(function()
+                ReplicatedStorage:FindFirstChild("Functions"):FindFirstChild("SpawnTower"):InvokeServer(selectedTower, cf)
+                GUI.notify("Torre", "Colocada!", 1, "success")
+            end)
+        end
+    end
+end)
+
+print("🚀 DEX ULTRA v5 - COMPLETO!")
